@@ -131,7 +131,7 @@ storeClass :: Eq Id => (Id, t) -> [(Id, t)] -> [(Id, t)]
 storeClass (i, v) = wr ("@classe" ++ i, v)
 
 countInstances :: Id -> Estado -> Int
-countInstances classname estado = length $ filter matchObj estado
+countInstances classname estado = length (filter matchObj estado)
   where
     matchObj (id, Obj _) = ("@obj_" ++ classname ++ "_") `prefixOf` id
     matchObj _ = False
