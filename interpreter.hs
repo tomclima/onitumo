@@ -35,15 +35,16 @@ type Numero = Double
 -- linguagem.
 
 
-data Termo = Var Id -- variavel
-           | Lit Numero -- numero
-           | Som Termo Termo -- soma
-           | Lam Id Termo -- definição de função lambda
-           | Apl Termo Termo -- aplicação de função
-           | Atr Id Termo -- atribuição 
-           | Seq Termo Termo -- sequencia de termos
-           | ClassDecl Id Termo -- declaração de classe
-           | New Id -- instanciamento de objeto
+data Termo = Var        Id -- variavel
+           | Lit        Numero -- numero
+           | Som        Termo Termo -- soma
+           | Lam        Id Termo -- definição de função lambda
+           | Apl        Termo Termo -- aplicação de função
+           | Atr        Id Termo -- atribuição 
+           | Seq        Termo Termo -- sequencia de termos
+           | ClassDecl  Id Termo -- declaração de classe
+           | New        Id -- instanciamento de objeto
+           | Method     Id 
 
 
 
