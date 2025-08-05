@@ -102,8 +102,9 @@ int a (Atr x t) e =
 int a (Seq t u) e = int a u e1
                     where (_,e1) = int a t e
 
-int a (ClassDecl n s) e = (ClassDef e1, [("@classe" ++ n, ClassDef e1)] ++ e)
-                              where (_, e1) = int a s []
+int a (ClassDecl n s) e = (ClassDef e1, storeClass (n, ClassDef e1) e)
+  where (_, e1) = int a s []
+
 
 int a (New classname) e =
   case searchClass classname e of
