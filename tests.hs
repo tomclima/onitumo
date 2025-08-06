@@ -77,7 +77,11 @@ test7 =
       (InstanceOf (Var "obj") "myclass")
     )
 
+test8 = 
+    If (Eq (Lit 3) (Lit 3)) (Lit 42) (Lit 99)
 
+test9 = 
+    If (Eq (Lit 3) (Lit 4)) (Lit 42) (Lit 99)
 
 -- Helper to run and print the result of tests
 -- List of named tests
@@ -90,6 +94,8 @@ tests =
   , ("test5", test5)
   , ("test6", test6)
   , ("test7", test7)
+  , ("test8", test8)
+  , ("test9", test9)
   ]
 
 -- Function to run a single test with name
