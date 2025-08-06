@@ -69,6 +69,14 @@ test6 =
       )
     )
 
+test7 =
+  Seq
+    (ClassDecl "myclass" (Atr "x" (Lit 2)))
+    (Seq
+      (Atr "obj" (New "myclass"))
+      (InstanceOf (Var "obj") "myclass")
+    )
+
 
 
 -- Helper to run and print the result of tests
@@ -81,6 +89,7 @@ tests =
   , ("test4", test4)
   , ("test5", test5)
   , ("test6", test6)
+  , ("test7", test7)
   ]
 
 -- Function to run a single test with name
