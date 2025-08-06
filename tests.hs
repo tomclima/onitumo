@@ -72,11 +72,32 @@ test6 =
 
 
 -- Helper to run and print the result of tests
+-- List of named tests
+tests :: [(String, Termo)]
+tests =
+  [ ("test1", test1)
+  , ("test2", test2)
+  , ("test3", test3)
+  , ("test4", test4)
+  , ("test5", test5)
+  , ("test6", test6)
+  ]
 
-runTest t = do
+-- Function to run a single test with name
+runNamedTest :: (String, Termo) -> IO ()
+runNamedTest (name, t) = do
+  putStrLn $ "\nRunning " ++ name ++ "..."
   let (val, env) = at t
   putStrLn $ "Result: " ++ show val
   putStrLn $ "Env: " ++ show env
+
+-- Run all tests
+runAllTests :: IO ()
+runAllTests = mapM_ runNamedTest tests
+
+-- Main entry point
+main :: IO ()
+main = runAllTests
 
 
 -- Example of running test1
