@@ -83,6 +83,15 @@ test8 =
 test9 = 
     If (Eq (Lit 3) (Lit 4)) (Lit 42) (Lit 99)
 
+test10 =
+  Seq 
+    (Atr "x" (Lit 0))
+    (While
+      (Not (Eq (Var "x") (Lit 10)))
+      (Atr "x" (Som (Var "x") (Lit 1)))
+    )
+
+
 -- Helper to run and print the result of tests
 -- List of named tests
 tests :: [(String, Termo)]
@@ -96,6 +105,7 @@ tests =
   , ("test7", test7)
   , ("test8", test8)
   , ("test9", test9)
+  , ("test10", test10)
   ]
 
 -- Function to run a single test with name
