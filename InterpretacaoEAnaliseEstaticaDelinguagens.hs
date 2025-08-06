@@ -175,6 +175,15 @@ int a (If cond t1 t2) e =
         Bool True -> (v1, e1)
         Bool False -> (v2, e2)
         _ -> (Erro, ec)
+
+int a (Eq t1 t2) e = 
+  let
+    (v1, e1) = int a t1 e
+    (v2, e2) = int a t2 e1
+    in
+      if v1 == v2 
+        then (Bool True, e2)
+        else (Bool False, e2)
             
 
       
@@ -239,6 +248,15 @@ at t = int [] t []
 -- Se soma não fosse um termo específico da linguagem:
 -- at t = int [("+",Fun (\x -> \e -> (Fun (\y -> \e2 -> (somaVal x y,e2),e)))] t []
 
+instance Eq Valor where
+  (Num x) == (Num y) = x == y
+  (Bool b1) == (Bool b2) = b1 == b2
+  (Obj e1) == (Obj e2) = e1 == e2
+  (ObjReference id1) == (ObjReference id2) = id1 == id2
+  (ClassDef e1) == (ClassDef e2) = e1 == e2
+  (Erro) == (Erro) = True
+  (Fun _) == (Fun _) = False  -- functions can’t be compared for equality
+  _ == _ = False
 
 
 
