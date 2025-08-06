@@ -3,6 +3,7 @@
 {-# HLINT ignore "Use :" #-}
 {-# OPTIONS_GHC -Wno-simplifiable-class-constraints #-}
 module InterpretacaoEAnaliseEstaticaDelinguagens where
+import Foreign.C (e2BIG)
 
 -- Interpretadores recebem programas como entrada. Strings como
 --
@@ -35,16 +36,18 @@ type Numero = Double
 -- linguagem.
 
 
-data Termo = Var        Id -- variavel
-           | Lit        Numero -- numero
-           | Som        Termo Termo -- soma
-           | Lam        Id Termo -- definição de função lambda
-           | Apl        Termo Termo -- aplicação de função
-           | Atr        Id Termo -- atribuição 
-           | Seq        Termo Termo -- sequencia de termos
-           | ClassDecl  Id Termo -- declaração de classe
-           | New        Id -- instanciamento de objeto
-           | Method     Id 
+data Termo = Var          Id -- variavel
+           | Lit          Numero -- numero
+           | Som          Termo Termo -- soma
+           | Lam          Id Termo -- definição de função lambda
+           | Apl          Termo Termo -- aplicação de função
+           | Atr          Id Termo -- atribuição 
+           | Seq          Termo Termo -- sequencia de termos
+           | ClassDecl    Id Termo -- declaração de classe
+           | New          Id -- instanciamento de objeto
+           | GetField     Termo Id -- chamamento de método
+
+
 
 
 
@@ -112,24 +115,34 @@ int a (New classname) e =
     ClassDef classState ->
       let i = countInstances classname e
           objName = "@obj_" ++ classname ++ "_" ++ show i
-          obj = Obj classState
+          selfclassState = classState ++ [("self", ObjReference objName)]
+          obj = Obj selfclassState
           newState = wr (objName, obj) e
       in (ObjReference objName, newState)
     _ -> (Erro, e)
 
+int a (GetField t x) e =
+  case v1 of
+    ObjReference ref -> -- success case
+      case search ref e of
+        Obj o         -> (search x o, e1)
+        _ -> (Erro, e1)
+    _ -> (Erro, e1)
+  where (v1, e1) = int a t e
       
 
 searchFun :: Eq Id => Id -> Estado -> Valor
-searchFun nome = search ("@funcao" ++ nome)
+searchFun nome = search ("@funcao_" ++ nome)
 
 storeFun :: Eq Id => (Id, t) -> [(Id, t)] -> [(Id, t)]
-storeFun (i, v) = wr ("@funcao" ++ i, v)
+storeFun (i, v) = wr ("@funcao_" ++ i, v)
 
 searchClass :: Eq Id => Id -> Estado -> Valor
-searchClass nome = search("@classe" ++ nome)
+searchClass nome = search("@classe_" ++ nome)
 
 storeClass :: Eq Id => (Id, t) -> [(Id, t)] -> [(Id, t)]
-storeClass (i, v) = wr ("@classe" ++ i, v)
+storeClass (i, v) = wr ("@classe_" ++ i, v)
+
 
 countInstances :: Id -> Estado -> Int
 countInstances classname estado = length (filter matchObj estado)
@@ -181,11 +194,29 @@ x = new test();
 -}
 testaclass = (Seq (ClassDecl "test" (Atr "x" (Lit 2) )) (Atr "x" (New "test")))
 
+counterClass :: Termo
+counterClass = ClassDecl "counter" (
+  Seq
+    (Atr "inc" (Lam "self" (Lit 1))) -- method inc returns 1
+    (Atr "x" (Lit 0))                      -- a field x = 0
+  )
+
+-- Create a new instance of "counter"
+newCounter :: Termo
+newCounter = New "counter"
+
+-- Call method "inc" on the newCounter object
+callInc :: Termo
+callInc = GetField newCounter "inc"
+
+-- Compose program: declare class, create instance, call method
+program :: Termo
+program = Seq counterClass (Seq (Atr "c" newCounter) (GetField (Var "c") "inc"))
 
 instance Show Valor where
    show (Num x) = show x
    show Erro = "Erro"
    show (Fun f) = "Função"
-   show (ClassDef c) = show c 
-   show (Obj o) = "obj"
-   show (ObjReference ref) = ref
+   show (ClassDef c) = "classe"
+   show (Obj o) = show o
+   show (ObjReference ref) = "ref"
