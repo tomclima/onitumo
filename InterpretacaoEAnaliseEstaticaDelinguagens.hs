@@ -51,6 +51,8 @@ data Termo = Var          Id -- variavel
            | InstanceOf   Termo Id 
            | If           Termo Termo Termo 
            | Eq           Termo Termo
+           | Not          Termo
+           | While        Termo Termo
 
 
 
@@ -77,7 +79,7 @@ sq3 = (Seq (Atr "y" (Som (Atr "z" (Lit 5)) (Var "z"))) termo3)
 
 
 data Valor = Num Double
-           | Bool Bool
+           | Boole Bool
            | Obj Estado
            | ObjReference Id
            | ClassDef Estado
@@ -160,8 +162,8 @@ int a (InstanceOf t x) e =
         case extractClassName o of
           Just i -> 
             if i == x 
-              then (Bool True, e1)
-              else (Bool False, e1)
+              then (Boole True, e1)
+              else (Boole False, e1)
           _ -> (Erro, e1)
       _ -> (Erro, e1)
 
@@ -172,8 +174,8 @@ int a (If cond t1 t2) e =
     (v2, e2) = int a t2 ec
     in
       case vc of
-        Bool True -> (v1, e1)
-        Bool False -> (v2, e2)
+        Boole True -> (v1, e1)
+        Boole False -> (v2, e2)
         _ -> (Erro, ec)
 
 int a (Eq t1 t2) e = 
@@ -182,11 +184,24 @@ int a (Eq t1 t2) e =
     (v2, e2) = int a t2 e1
     in
       if v1 == v2 
-        then (Bool True, e2)
-        else (Bool False, e2)
-            
+        then (Boole True, e2)
+        else (Boole False, e2)
 
-      
+int a (Not t) e =
+  let (v1, e1) = int a t e in
+    case v1 of
+      Boole b -> (Boole (not b), e1)
+      _ -> (Erro, e)
+            
+int a (While cond t) e =
+  let 
+    (v1, e1) = int a cond e
+    (v2, e2) = int a t e1
+    in
+      case v1 of 
+        Boole True -> int a (While cond t) e2
+        Boole False -> (v1, e1)
+        _ -> (Erro, e)
 
 extractClassName :: Id -> Maybe Id
 extractClassName s =
@@ -250,7 +265,7 @@ at t = int [] t []
 
 instance Eq Valor where
   (Num x) == (Num y) = x == y
-  (Bool b1) == (Bool b2) = b1 == b2
+  (Boole b1) == (Boole b2) = b1 == b2
   (Obj e1) == (Obj e2) = e1 == e2
   (ObjReference id1) == (ObjReference id2) = id1 == id2
   (ClassDef e1) == (ClassDef e2) = e1 == e2
@@ -267,4 +282,4 @@ instance Show Valor where
    show (ClassDef c) = show c
    show (Obj o) = show o
    show (ObjReference ref) = "ref"
-   show (Bool b) = show b
+   show (Boole b) = show b
