@@ -3,7 +3,7 @@
 {-# HLINT ignore "Use :" #-}
 {-# OPTIONS_GHC -Wno-simplifiable-class-constraints #-}
 module InterpretacaoEAnaliseEstaticaDelinguagens where
-import Foreign.C (e2BIG)
+
 
 -- Interpretadores recebem programas como entrada. Strings como
 --
@@ -91,16 +91,13 @@ int a (Som t u) e = (somaVal v1 v2, e2)
                     where (v1,e1) = int a t e
                           (v2,e2) = int a u e1
 
-int a (Lam x t) e = (Fun (\v -> int ((x,v):a) t), e)
+int a (Lam x t) e = (Fun (\v e' -> int ((x,v):a) t e'), e)
 
 int a (Apl t u) e = app v1 v2 e2
                     where (v1,e1) = int a t e
                           (v2,e2) = int a u e1
 
-int a (Atr x t) e =
-  case v1 of
-    Fun _      -> (v1, storeFun (x, v1) e1)
-    _          -> (v1, wr (x, v1) e1)
+int a (Atr x t) e = (v1, wr (x, v1) e1)
   where (v1, e1) = int a t e
 
 
@@ -115,7 +112,7 @@ int a (New classname) e =
   case searchClass classname e of
     ClassDef classState ->
       let i = countInstances classname e
-          objName = "@obj_" ++ classname ++ "_" ++ show i
+          objName = "obj_" ++ classname ++ "_" ++ show i
           selfclassState = classState ++ [("self", ObjReference objName)]
           obj = Obj selfclassState
           newState = wr (objName, obj) e
@@ -125,9 +122,16 @@ int a (New classname) e =
 int a (GetField t x) e =
   let (v1, e1) = int a t e
       objVal = getObjectState v1 e1
-  in case objVal of
-       Obj o -> (search x o, e1)
-       _     -> (Erro, e1)
+  in case (v1, objVal) of
+       (ObjReference ref, Obj o) ->
+         case search x o of
+           Fun f -> 
+             let f' arg mem = f arg ((("self", ObjReference ref) : a) ++ mem)
+             in (Fun f', e1)
+           other -> (other, e1)
+       _ -> (Erro, e1)
+
+
 
 int a (SetField t x t') e =
   case v1 of
@@ -148,11 +152,7 @@ int a (SetField t x t') e =
 
       
 
-searchFun :: Eq Id => Id -> Estado -> Valor
-searchFun nome = search ("@funcao_" ++ nome)
 
-storeFun :: Eq Id => (Id, t) -> [(Id, t)] -> [(Id, t)]
-storeFun (i, v) = wr ("@funcao_" ++ i, v)
 
 searchClass :: Eq Id => Id -> Estado -> Valor
 searchClass nome = search("@classe_" ++ nome)
@@ -237,10 +237,59 @@ callInc = GetField newCounter "inc"
 program :: Termo
 program = Seq counterClass (Seq (Atr "c" newCounter) (GetField (Var "c") "inc"))
 
+-- Define a class `point` with a field x = 0
+pointClass :: Termo
+pointClass = ClassDecl "point" (Atr "x" (Lit 0))
+
+-- Create an instance of `point` and assign it to variable "p"
+createPoint :: Termo
+createPoint = Atr "p" (New "point")
+
+-- Set the field "x" of object "p" to 42
+setFieldX :: Termo
+setFieldX = SetField (Var "p") "x" (Lit 42)
+
+-- Get the field "x" of object "p" to check if it was updated
+getFieldX :: Termo
+getFieldX = GetField (Var "p") "x"
+
+-- Compose everything into a program
+setFieldTest :: Termo
+setFieldTest =
+  Seq pointClass (
+  Seq createPoint (
+  Seq setFieldX
+      getFieldX))
+
+
+exemplo :: Termo
+exemplo =
+  Seq
+    -- 1. Declare the class "myclass"
+    (ClassDecl "myclass" (
+      Seq
+        (Atr "x" (Lit 2)) -- field x = 2
+        (Atr "inc"        -- method inc = λx → x + self.x
+          (Lam "x" (Som (Var "x") (GetField (Var "self") "x")))
+        )
+    ))
+
+    -- 2. Create an object and store it in "o"
+    (Seq
+      (Atr "o" (New "myclass"))
+
+      -- 3. Apply o.inc to 3
+      (Apl
+        (GetField (Var "o") "inc")
+        (Lit 3)
+      )
+    )
+
+
 instance Show Valor where
    show (Num x) = show x
    show Erro = "Erro"
-   show (Fun f) = "Função"
-   show (ClassDef c) = "classe"
+   show (Fun f) = "funcao"
+   show (ClassDef c) = show c
    show (Obj o) = show o
    show (ObjReference ref) = "ref"
