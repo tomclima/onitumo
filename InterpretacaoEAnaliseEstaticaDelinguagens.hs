@@ -5,6 +5,7 @@
 module InterpretacaoEAnaliseEstaticaDelinguagens where
 
 
+
 -- Interpretadores recebem programas como entrada. Strings como
 --
 -- "def inc = (lambda x . + x 1); def v = + 3 2; def resultado = inc v"
@@ -48,6 +49,8 @@ data Termo = Var          Id -- variavel
            | GetField     Termo Id -- chamamento de método
            | SetField     Termo Id Termo
            | InstanceOf   Termo Id 
+           | If           Termo Termo Termo 
+           | Eq           Termo Termo
 
 
 
@@ -161,7 +164,19 @@ int a (InstanceOf t x) e =
               else (Bool False, e1)
           _ -> (Erro, e1)
       _ -> (Erro, e1)
+
+int a (If cond t1 t2) e = 
+  let 
+    (vc, ec) = int a cond e
+    (v1, e1) = int a t1 ec
+    (v2, e2) = int a t2 ec
+    in
+      case vc of
+        Bool True -> (v1, e1)
+        Bool False -> (v2, e2)
+        _ -> (Erro, ec)
             
+
       
 
 extractClassName :: Id -> Maybe Id
