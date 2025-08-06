@@ -158,7 +158,7 @@ countInstances classname estado = length (filter matchObj estado)
 getObjectState :: Valor -> Estado -> Valor
 getObjectState (ObjReference ref) e =
   case search ref e of
-    Obj objState -> Just objState
+    Obj objState -> Obj objState
     _ -> Erro
 getObjectState _ _ = Erro 
 
