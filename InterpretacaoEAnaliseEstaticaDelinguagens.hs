@@ -47,6 +47,7 @@ data Termo = Var          Id -- variavel
            | New          Id -- instanciamento de objeto
            | GetField     Termo Id -- chamamento de método
            | SetField     Termo Id Termo
+           | InstanceOf   Termo Id 
 
 
 
@@ -73,6 +74,7 @@ sq3 = (Seq (Atr "y" (Som (Atr "z" (Lit 5)) (Var "z"))) termo3)
 
 
 data Valor = Num Double
+           | Bool Bool
            | Obj Estado
            | ObjReference Id
            | ClassDef Estado
@@ -112,7 +114,7 @@ int a (New classname) e =
   case searchClass classname e of
     ClassDef classState ->
       let i = countInstances classname e
-          objName = "obj_" ++ classname ++ "_" ++ show i
+          objName = "@obj_" ++ classname ++ "_" ++ show i
           selfclassState = classState ++ [("self", ObjReference objName)]
           obj = Obj selfclassState
           newState = wr (objName, obj) e
@@ -148,10 +150,25 @@ int a (SetField t x t') e =
     (v1, e1) = int a t e
     objVal = getObjectState v1 e1
 
-  
-
+int a (InstanceOf t x) e =
+  let (v1, e1) = int a t e in
+    case v1 of
+      ObjReference o ->
+        case extractClassName o of
+          Just i -> 
+            if i == x 
+              then (Bool True, e1)
+              else (Bool False, e1)
+          _ -> (Erro, e1)
+      _ -> (Erro, e1)
+            
       
 
+extractClassName :: Id -> Maybe Id
+extractClassName s =
+  case drop (length "@obj_") s of
+    rest@(_:_) -> Just (takeWhile (/= '_') rest)
+    _ -> Nothing
 
 
 searchClass :: Eq Id => Id -> Estado -> Valor
@@ -208,82 +225,6 @@ at t = int [] t []
 -- at t = int [("+",Fun (\x -> \e -> (Fun (\y -> \e2 -> (somaVal x y,e2),e)))] t []
 
 
-{-
-class test(){
-      x = 2
-};
-
-x = new test();
-
--}
-testaclass = (Seq (ClassDecl "test" (Atr "x" (Lit 2) )) (Atr "x" (New "test")))
-
-counterClass :: Termo
-counterClass = ClassDecl "counter" (
-  Seq
-    (Atr "inc" (Lam "self" (Lit 1))) -- method inc returns 1
-    (Atr "x" (Lit 0))                      -- a field x = 0
-  )
-
--- Create a new instance of "counter"
-newCounter :: Termo
-newCounter = New "counter"
-
--- Call method "inc" on the newCounter object
-callInc :: Termo
-callInc = GetField newCounter "inc"
-
--- Compose program: declare class, create instance, call method
-program :: Termo
-program = Seq counterClass (Seq (Atr "c" newCounter) (GetField (Var "c") "inc"))
-
--- Define a class `point` with a field x = 0
-pointClass :: Termo
-pointClass = ClassDecl "point" (Atr "x" (Lit 0))
-
--- Create an instance of `point` and assign it to variable "p"
-createPoint :: Termo
-createPoint = Atr "p" (New "point")
-
--- Set the field "x" of object "p" to 42
-setFieldX :: Termo
-setFieldX = SetField (Var "p") "x" (Lit 42)
-
--- Get the field "x" of object "p" to check if it was updated
-getFieldX :: Termo
-getFieldX = GetField (Var "p") "x"
-
--- Compose everything into a program
-setFieldTest :: Termo
-setFieldTest =
-  Seq pointClass (
-  Seq createPoint (
-  Seq setFieldX
-      getFieldX))
-
-
-exemplo :: Termo
-exemplo =
-  Seq
-    -- 1. Declare the class "myclass"
-    (ClassDecl "myclass" (
-      Seq
-        (Atr "x" (Lit 2)) -- field x = 2
-        (Atr "inc"        -- method inc = λx → x + self.x
-          (Lam "x" (Som (Var "x") (GetField (Var "self") "x")))
-        )
-    ))
-
-    -- 2. Create an object and store it in "o"
-    (Seq
-      (Atr "o" (New "myclass"))
-
-      -- 3. Apply o.inc to 3
-      (Apl
-        (GetField (Var "o") "inc")
-        (Lit 3)
-      )
-    )
 
 
 instance Show Valor where
@@ -293,3 +234,4 @@ instance Show Valor where
    show (ClassDef c) = show c
    show (Obj o) = show o
    show (ObjReference ref) = "ref"
+   show (Bool b) = show b
