@@ -128,6 +128,22 @@ int a (GetField t x) e =
   in case objVal of
        Obj o -> (search x o, e1)
        _     -> (Erro, e1)
+
+int a (SetField t x t') e =
+  case v1 of
+    ObjReference ref ->
+      case objVal of
+        Obj objState ->
+          let (newVal, e2) = int a t' e1
+              updatedObj = Obj (wr (x, newVal) objState)
+              newState = wr (ref, updatedObj) e2
+          in (newVal, newState)
+        _ -> (Erro, e1)
+    _ -> (Erro, e)
+  where 
+    (v1, e1) = int a t e
+    objVal = getObjectState v1 e1
+
   
 
       
