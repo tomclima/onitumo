@@ -46,6 +46,7 @@ data Termo = Var          Id -- variavel
            | ClassDecl    Id Termo -- declaração de classe
            | New          Id -- instanciamento de objeto
            | GetField     Termo Id -- chamamento de método
+           | SetField     Termo Id Termo
 
 
 
@@ -122,13 +123,13 @@ int a (New classname) e =
     _ -> (Erro, e)
 
 int a (GetField t x) e =
-  case v1 of
-    ObjReference ref -> -- success case
-      case search ref e of
-        Obj o         -> (search x o, e1)
-        _ -> (Erro, e1)
-    _ -> (Erro, e1)
-  where (v1, e1) = int a t e
+  let (v1, e1) = int a t e
+      objVal = getObjectState v1 e1
+  in case objVal of
+       Obj o -> (search x o, e1)
+       _     -> (Erro, e1)
+  
+
       
 
 searchFun :: Eq Id => Id -> Estado -> Valor
@@ -153,6 +154,13 @@ countInstances classname estado = length (filter matchObj estado)
     prefixOf :: String -> String -> Bool
     prefixOf prefix str = take (length prefix) str == prefix
 
+
+getObjectState :: Valor -> Estado -> Valor
+getObjectState (ObjReference ref) e =
+  case search ref e of
+    Obj objState -> Just objState
+    _ -> Erro
+getObjectState _ _ = Erro 
 
 
 search :: Eq Id => Id -> Estado -> Valor
