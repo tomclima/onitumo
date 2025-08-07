@@ -44,12 +44,12 @@ data Termo = Var          Id -- variavel
            | Apl          Termo Termo -- aplicação de função
            | Atr          Id Termo -- atribuição 
            | Seq          Termo Termo -- sequencia de termos
-           | ClassDecl    Id Termo -- declaração de classe
+           | ClassDecl    Id (Maybe Id) Termo -- declaração de classe
            | New          Id -- instanciamento de objeto
            | GetField     Termo Id -- chamamento de método
            | SetField     Termo Id Termo
-           | InstanceOf   Termo Id 
-           | If           Termo Termo Termo 
+           | InstanceOf   Termo Id
+           | If           Termo Termo Termo
            | Eq           Termo Termo
            | Not          Termo
            | While        Termo Termo
@@ -98,7 +98,7 @@ int a (Som t u) e = (somaVal v1 v2, e2)
                     where (v1,e1) = int a t e
                           (v2,e2) = int a u e1
 
-int a (Lam x t) e = (Fun (\v e' -> int ((x,v):a) t e'), e)
+int a (Lam x t) e = (Fun (\v e' -> int ((x,v):a) t e'), e) -- funções agora armazeam o estado do momento em que foram declaradas
 
 int a (Apl t u) e = app v1 v2 e2
                     where (v1,e1) = int a t e
@@ -111,8 +111,17 @@ int a (Atr x t) e = (v1, wr (x, v1) e1)
 int a (Seq t u) e = int a u e1
                     where (_,e1) = int a t e
 
-int a (ClassDecl n s) e = (ClassDef e1, storeClass (n, ClassDef e1) e)
+int a (ClassDecl n Nothing s) e = (ClassDef e1, storeClass (n, ClassDef e1) e)
   where (_, e1) = int a s []
+
+int a (ClassDecl n (Just super) s) e = 
+  let 
+    superVal = searchClass super e
+    superstate = case superVal of
+                   ClassDef st -> st
+                   _ -> error ("Superclass " ++ super ++ " not found or is not a class.")
+    (_, e1) = int a s superstate
+  in (ClassDef e1, storeClass (n, ClassDef e1) e)
 
 
 int a (New classname) e =
@@ -132,7 +141,7 @@ int a (GetField t x) e =
   in case (v1, objVal) of
        (ObjReference ref, Obj o) ->
          case search x o of
-           Fun f -> 
+           Fun f ->
              let f' arg mem = f arg ((("self", ObjReference ref) : a) ++ mem)
              in (Fun f', e1)
            other -> (other, e1)
@@ -151,7 +160,7 @@ int a (SetField t x t') e =
           in (newVal, newState)
         _ -> (Erro, e1)
     _ -> (Erro, e)
-  where 
+  where
     (v1, e1) = int a t e
     objVal = getObjectState v1 e1
 
@@ -160,15 +169,15 @@ int a (InstanceOf t x) e =
     case v1 of
       ObjReference o ->
         case extractClassName o of
-          Just i -> 
-            if i == x 
+          Just i ->
+            if i == x
               then (Boole True, e1)
               else (Boole False, e1)
           _ -> (Erro, e1)
       _ -> (Erro, e1)
 
-int a (If cond t1 t2) e = 
-  let 
+int a (If cond t1 t2) e =
+  let
     (vc, ec) = int a cond e
     (v1, e1) = int a t1 ec
     (v2, e2) = int a t2 ec
@@ -178,12 +187,12 @@ int a (If cond t1 t2) e =
         Boole False -> (v2, e2)
         _ -> (Erro, ec)
 
-int a (Eq t1 t2) e = 
+int a (Eq t1 t2) e =
   let
     (v1, e1) = int a t1 e
     (v2, e2) = int a t2 e1
     in
-      if v1 == v2 
+      if v1 == v2
         then (Boole True, e2)
         else (Boole False, e2)
 
@@ -192,13 +201,13 @@ int a (Not t) e =
     case v1 of
       Boole b -> (Boole (not b), e1)
       _ -> (Erro, e)
-            
+
 int a (While cond t) e =
-  let 
+  let
     (v1, e1) = int a cond e
     (v2, e2) = int a t e1
     in
-      case v1 of 
+      case v1 of
         Boole True -> int a (While cond t) e2
         Boole False -> (v1, e1)
         _ -> (Erro, e)
@@ -211,7 +220,7 @@ extractClassName s =
 
 
 searchClass :: Eq Id => Id -> Estado -> Valor
-searchClass nome = search("@classe_" ++ nome)
+searchClass nome = search ("@classe_" ++ nome)
 
 storeClass :: Eq Id => (Id, t) -> [(Id, t)] -> [(Id, t)]
 storeClass (i, v) = wr ("@classe_" ++ i, v)
@@ -232,12 +241,13 @@ getObjectState (ObjReference ref) e =
   case search ref e of
     Obj objState -> Obj objState
     _ -> Erro
-getObjectState _ _ = Erro 
+getObjectState _ _ = Erro
 
 
 search :: Eq Id => Id -> Estado -> Valor
 search _ [] = Erro
 search i ((j,v):l) = if i == j then v else search i l
+
 
 
 
@@ -252,7 +262,7 @@ app _ _ e = (Erro, e)
 
 wr :: Eq a => (a, t) -> [(a, t)] -> [(a, t)]
 wr (i,v) [] = [(i,v)]
-wr (i,v) ((j,u):l) = if (i == j) then (j,v):l else [(j,u)] ++ (wr (i,v) l)
+wr (i,v) ((j,u):l) = if (i == j) then (j,v):l else (j,u) : (wr (i,v) l)
 
 
 -- Chamando o interpretador com o ambiente e a memória vazios.
