@@ -69,6 +69,7 @@ test6 =
       )
     )
 
+-- instanceof
 test7 =
   Seq
     (ClassDecl "myclass" Nothing (Atr "x" (Lit 2)))
@@ -77,20 +78,24 @@ test7 =
       (InstanceOf (Var "obj") "myclass")
     )
 
-test8 = 
+-- if 
+test8 =
     If (Eq (Lit 3) (Lit 3)) (Lit 42) (Lit 99)
 
-test9 = 
+-- else
+test9 =
     If (Eq (Lit 3) (Lit 4)) (Lit 42) (Lit 99)
 
+-- while
 test10 =
-  Seq 
+  Seq
     (Atr "x" (Lit 0))
     (While
       (Not (Eq (Var "x") (Lit 10)))
       (Atr "x" (Som (Var "x") (Lit 1)))
     )
 
+-- inheritance
 test11 =
   Seq
     -- class Animal = (def speak = (lambda x . 3))
@@ -105,6 +110,23 @@ test11 =
         (GetField (Var "d") "speak")
       )
     )
+
+-- multi-termo function
+test12 =
+  Seq
+  (Atr "func" (Lam "x" (Seq (Atr "y" (Lit 10)) (Som (Var "x") (Var "y")))))
+  (Apl (Var "func") (Lit 3))
+
+
+-- currying
+test13 =
+  Seq
+    (Atr "AddXY" (Lam "x" (Lam "y" (Som (Var "x") (Var "y")))))
+    (Seq
+      (Atr "Add2" (Apl (Var "AddXY") (Lit 2)))
+      (Apl (Var "Add2") (Lit 2))
+      )
+
 
 
 -- Helper to run and print the result of tests
@@ -122,6 +144,8 @@ tests =
   , ("test9", test9)
   , ("test10", test10)
   , ("test11", test11)
+  , ("test12", test12)
+  , ("test13", test13)
   ]
 
 -- Function to run a single test with name
