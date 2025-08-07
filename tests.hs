@@ -127,6 +127,16 @@ test13 =
       (Apl (Var "Add2") (Lit 2))
       )
 
+-- for loop
+test14 =
+  Seq
+    (Atr "x" (Lit 0))                                  -- initialization
+    (For
+      (Nop)                                            -- no-op because x is already initialized
+      (Not (Eq (Var "x") (Lit 10)))                   -- condition: x != 10
+      (Atr "x" (Som (Var "x") (Lit 1)))               -- increment: x = x + 1
+      Nop                                             -- body: do nothing
+    )
 
 
 -- Helper to run and print the result of tests
@@ -146,6 +156,7 @@ tests =
   , ("test11", test11)
   , ("test12", test12)
   , ("test13", test13)
+  , ("test14", test14)
   ]
 
 -- Function to run a single test with name
