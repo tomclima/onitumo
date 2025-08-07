@@ -115,17 +115,25 @@ int a (ClassDecl n Nothing s) e = (ClassDef e1, storeClass (n, ClassDef e1) e)
   where (_, e1) = int a s []
 
 int a (ClassDecl n (Just super) s) e = 
+
   let 
     superVal = searchClass super e
-    superstate = case superVal of
-                   ClassDef st -> st
-                   _ -> error ("Superclass " ++ super ++ " not found or is not a class.")
+
+    superstate = 
+      case superVal of       
+        ClassDef st -> st
+        _ -> error ("Superclass " ++ super ++ " not found or is not a class.")
+
     (_, e1) = int a s superstate
-  in (ClassDef e1, storeClass (n, ClassDef e1) e)
+
+  in 
+    (ClassDef e1, storeClass (n, ClassDef e1) e)
 
 
 int a (New classname) e =
+
   case searchClass classname e of
+
     ClassDef classState ->
 
       let 
@@ -141,35 +149,54 @@ int a (New classname) e =
     _ -> (Erro, e)
 
 int a (GetField t x) e =
-  let (v1, e1) = int a t e
-      objVal = getObjectState v1 e1
-  in case (v1, objVal) of
+
+  let 
+    (v1, e1) = int a t e
+
+    objVal = getObjectState v1 e1
+
+  in 
+    case (v1, objVal) of
+       
        (ObjReference ref, Obj o) ->
          case search x o of
+
            Fun f ->
              let f' arg mem = f arg ((("self", ObjReference ref) : a) ++ mem)
              in (Fun f', e1)
+
            other -> (other, e1)
+
        _ -> (Erro, e1)
 
 
 
 int a (SetField t x t') e =
+
   case v1 of
     ObjReference ref ->
       case objVal of
+
         Obj objState ->
-          let (newVal, e2) = int a t' e1
-              updatedObj = Obj (wr (x, newVal) objState)
-              newState = wr (ref, updatedObj) e2
+          let 
+            (newVal, e2) = int a t' e1
+            updatedObj = Obj (wr (x, newVal) objState)
+            newState = wr (ref, updatedObj) e2
+
           in (newVal, newState)
+
         _ -> (Erro, e1)
+
     _ -> (Erro, e)
+
   where
     (v1, e1) = int a t e
     objVal = getObjectState v1 e1
 
+
+
 int a (InstanceOf t x) e =
+
   let (v1, e1) = int a t e in
     case v1 of
       ObjReference o ->
