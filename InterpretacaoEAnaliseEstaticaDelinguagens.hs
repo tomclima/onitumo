@@ -44,7 +44,7 @@ data Termo = Var          Id -- variavel
            | Apl          Termo Termo -- aplicação de função
            | Atr          Id Termo -- atribuição 
            | Seq          Termo Termo -- sequencia de termos
-           | ClassDecl    Id (Maybe Id) Termo -- declaração de classe
+           | ClassDecl    Id (Maybe Id) Termo -- declaração de classe com possibilidade de herança
            | New          Id -- instanciamento de objeto
            | GetField     Termo Id -- chamamento de método
            | SetField     Termo Id Termo
@@ -53,6 +53,8 @@ data Termo = Var          Id -- variavel
            | Eq           Termo Termo
            | Not          Termo
            | While        Termo Termo
+           | For          Termo Termo Termo Termo 
+           | Nop
 
 
 
@@ -97,6 +99,7 @@ int a (Lit n) e = (Num n, e)
 int a (Som t u) e = (somaVal v1 v2, e2)
                     where (v1,e1) = int a t e
                           (v2,e2) = int a u e1
+
 
 int a (Lam x t) e = (Fun (\v e' -> int ((x,v):a) t e'), e) -- funções agora armazeam o estado do momento em que foram declaradas
 
@@ -249,6 +252,13 @@ int a (While cond t) e =
         Boole True -> int a (While cond t) e2
         Boole False -> (v1, e1)
         _ -> (Erro, e)
+
+int a (For init cond inc t) e =
+  let 
+    (_, e1) = int a init e
+    in int a (While cond (Seq t inc)) e1
+
+int a (Nop) e = (Boole True, e)
 
 
 
