@@ -127,12 +127,17 @@ int a (ClassDecl n (Just super) s) e =
 int a (New classname) e =
   case searchClass classname e of
     ClassDef classState ->
-      let i = countInstances classname e
-          objName = "@obj_" ++ classname ++ "_" ++ show i
-          selfclassState = classState ++ [("self", ObjReference objName)]
-          obj = Obj selfclassState
-          newState = wr (objName, obj) e
-      in (ObjReference objName, newState)
+
+      let 
+        i = countInstances classname e
+        objName = "@obj_" ++ classname ++ "_" ++ show i
+
+        selfclassState = ("self", ObjReference objName) : classState
+        obj = Obj selfclassState
+        newState = wr (objName, obj) e
+
+        in (ObjReference objName, newState)
+
     _ -> (Erro, e)
 
 int a (GetField t x) e =
