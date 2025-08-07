@@ -31,7 +31,7 @@ test3 =
 
 test4 =
   Seq
-    (ClassDecl "myclass" (Atr "x" (Lit 2)))
+    (ClassDecl "myclass" Nothing (Atr "x" (Lit 2)))
     (Seq
       (Atr "x" (New "myclass"))
       (Atr "y" (GetField (Var "x") "x"))
@@ -41,7 +41,7 @@ test4 =
 
 test5 =
   Seq
-    (ClassDecl "myclass" (Atr "x" (Lit 2)))
+    (ClassDecl "myclass" Nothing (Atr "x" (Lit 2)))
     (Seq
       (Atr "x" (New "myclass"))
       (SetField (Var "x") "x" (Lit 3))
@@ -50,7 +50,7 @@ test5 =
 test6 =
   Seq
     -- 1. Declare the class "myclass"
-    (ClassDecl "myclass" (
+    (ClassDecl "myclass" Nothing (
       Seq
         (Atr "x" (Lit 2)) -- field x = 2
         (Atr "xinc"
@@ -71,7 +71,7 @@ test6 =
 
 test7 =
   Seq
-    (ClassDecl "myclass" (Atr "x" (Lit 2)))
+    (ClassDecl "myclass" Nothing (Atr "x" (Lit 2)))
     (Seq
       (Atr "obj" (New "myclass"))
       (InstanceOf (Var "obj") "myclass")
@@ -91,6 +91,21 @@ test10 =
       (Atr "x" (Som (Var "x") (Lit 1)))
     )
 
+test11 =
+  Seq
+    -- class Animal = (def speak = (lambda x . 3))
+    (ClassDecl "Animal" Nothing (Atr "speak" (Lam "x" (Lit 3))))
+    (Seq
+      -- class Dog extends Animal = ()
+      (ClassDecl "Dog" (Just "Animal") (Lit 0))
+      (Seq
+        -- def d = new Dog
+        (Atr "d" (New "Dog"))
+        -- d.speak
+        (GetField (Var "d") "speak")
+      )
+    )
+
 
 -- Helper to run and print the result of tests
 -- List of named tests
@@ -106,6 +121,7 @@ tests =
   , ("test8", test8)
   , ("test9", test9)
   , ("test10", test10)
+  , ("test11", test11)
   ]
 
 -- Function to run a single test with name
