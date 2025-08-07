@@ -114,6 +114,7 @@ int a (Seq t u) e = int a u e1
 int a (ClassDecl n Nothing s) e = (ClassDef e1, storeClass (n, ClassDef e1) e)
   where (_, e1) = int a s []
 
+-- class declaration
 int a (ClassDecl n (Just super) s) e = 
 
   let 
@@ -129,7 +130,7 @@ int a (ClassDecl n (Just super) s) e =
   in 
     (ClassDef e1, storeClass (n, ClassDef e1) e)
 
-
+-- Class instantiation
 int a (New classname) e =
 
   case searchClass classname e of
@@ -148,6 +149,7 @@ int a (New classname) e =
 
     _ -> (Erro, e)
 
+-- object attribute access
 int a (GetField t x) e =
 
   let 
@@ -170,7 +172,7 @@ int a (GetField t x) e =
        _ -> (Erro, e1)
 
 
-
+-- object attribute mutation
 int a (SetField t x t') e =
 
   case v1 of
@@ -194,7 +196,7 @@ int a (SetField t x t') e =
     objVal = getObjectState v1 e1
 
 
-
+-- InstanceOf function
 int a (InstanceOf t x) e =
 
   let (v1, e1) = int a t e in
@@ -208,6 +210,7 @@ int a (InstanceOf t x) e =
           _ -> (Erro, e1)
       _ -> (Erro, e1)
 
+-- if statement
 int a (If cond t1 t2) e =
   let
     (vc, ec) = int a cond e
@@ -219,6 +222,7 @@ int a (If cond t1 t2) e =
         Boole False -> (v2, e2)
         _ -> (Erro, ec)
 
+-- Eq operator 
 int a (Eq t1 t2) e =
   let
     (v1, e1) = int a t1 e
@@ -228,12 +232,14 @@ int a (Eq t1 t2) e =
         then (Boole True, e2)
         else (Boole False, e2)
 
+-- not operator 
 int a (Not t) e =
   let (v1, e1) = int a t e in
     case v1 of
       Boole b -> (Boole (not b), e1)
       _ -> (Erro, e)
 
+-- while statement
 int a (While cond t) e =
   let
     (v1, e1) = int a cond e
@@ -243,6 +249,8 @@ int a (While cond t) e =
         Boole True -> int a (While cond t) e2
         Boole False -> (v1, e1)
         _ -> (Erro, e)
+
+
 
 extractClassName :: Id -> Maybe Id
 extractClassName s =
